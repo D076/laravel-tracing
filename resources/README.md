@@ -20,6 +20,7 @@ resources/
 │   ├── App.vue                 # Root-компонент, хедер с навигацией
 │   ├── api.js                  # fetch-обёртки для всех API-эндпоинтов
 │   ├── utils.js                # Форматирование: duration, time, CSS-классы
+│   ├── navigation.js           # Кнопка «Назад»: история браузера или список
 │   ├── themes.js               # Реестр тем для SPA (обёртка над themes.json)
 │   ├── components/
 │   │   ├── StatusBadge.vue     # Цветной badge HTTP-статуса (2xx/4xx/5xx)

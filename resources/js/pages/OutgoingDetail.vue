@@ -7,6 +7,7 @@ import MethodBadge from '../components/MethodBadge.vue'
 import TagBadge from '../components/TagBadge.vue'
 import JsonViewer from '../components/JsonViewer.vue'
 import { formatDuration, durationClass, formatTime } from '../utils.js'
+import { backOr } from '../navigation.js'
 
 const route = useRoute()
 const router = useRouter()
@@ -46,7 +47,7 @@ async function share() {
 <template>
     <div>
         <div class="mb-5">
-            <button @click="router.back()" class="text-sm text-fg-muted hover:text-fg transition-colors">
+            <button @click="backOr(router, '/outgoing')" class="text-sm text-fg-muted hover:text-fg transition-colors">
                 ← Back
             </button>
         </div>
