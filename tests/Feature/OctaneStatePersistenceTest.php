@@ -22,8 +22,8 @@ beforeEach(function () {
 it('issues a distinct trace_id for each request on a shared worker', function () {
     Route::get('/probe', fn () => response('ok'));
 
-    // Two requests through the same booted app — the TraceId singleton survives
-    // between them, so this fails if it is not reset at the start of each request.
+    // Two requests through the same booted app — this fails unless the trace id
+    // is cleared at the start of each request.
     $idA = $this->get('/probe')->headers->get('X-Trace-Id');
     $idB = $this->get('/probe')->headers->get('X-Trace-Id');
 

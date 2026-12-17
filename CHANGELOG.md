@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 While the package is on `0.x`, minor versions may contain breaking changes; patch versions never do.
 
+## [Unreleased]
+
+### Fixed
+- **A queued job dispatched without a trace id got the id of the job the worker ran before it** ([#9](https://github.com/D076/laravel-tracing/issues/9)). `TraceId` kept the last id it had returned in the singleton and fell back to it whenever `Context` held none, and a long-running worker keeps the singleton while Laravel replaces `Context` before every job. A job whose payload carried no id — dispatched from the scheduler or an artisan command before anything in that process asked for one, via `Schedule::job()`, or by an external producer — was handed the previous job's id, usually that of an unrelated HTTP request: its outgoing records and the `X-Trace-Id` header it sent to other services were attributed to that request, while its own logs and nested jobs carried no id at all, because the stale value never reached `Context`. The cache is gone and `Context` is the only place the id lives, as it already was for tags. A job without an id gets a fresh UUID7 on first access, written to `Context`, so every later `get()`, log record and nested job of that job shares it; a job dispatched from a request still carries that request's id. Existing rows are not rewritten.
+
+### Deprecated
+- `TraceId::reset()`. With no cache left it has nothing to reset and is now a no-op, kept so that code calling it — a `JobProcessing` listener added as a workaround for the bug above, say — keeps working; such a listener can simply be removed. It does not touch `Context`: to start a new trace, call `Context::forget('tracing.trace_id')`. `TraceIdMiddleware` no longer calls it.
+
 ## [0.5.2] - 2026-08-28
 
 ### Added
@@ -206,6 +214,7 @@ Initial release.
 - Retention via `php artisan model:prune` (`tracing.retention_days`, default 30).
 - Cross-database SQL compatibility: PostgreSQL, MySQL, SQLite.
 
+[Unreleased]: https://github.com/d076/laravel-tracing/compare/v0.5.2...HEAD
 [0.5.2]: https://github.com/d076/laravel-tracing/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/d076/laravel-tracing/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/d076/laravel-tracing/compare/v0.4.0...v0.5.0
