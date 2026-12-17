@@ -301,7 +301,7 @@ public function __invoke()
 }
 ```
 
-For non-HTTP entry points (artisan commands, the scheduler), the id is generated on first access and also auto-added to Context, so jobs dispatched from there inherit it too.
+For non-HTTP entry points (artisan commands, the scheduler), the id is generated on first access and also auto-added to Context, so jobs dispatched from there inherit it too. The same goes for a job whose payload carries no id — dispatched before anything in its process asked for one, via `Schedule::job()`, or by an external producer: it gets a fresh id of its own, never the id of the job the worker ran before it.
 
 ## Tags
 

@@ -57,11 +57,11 @@ The `D076\Tracing\` namespace maps to `src/` via PSR-4:
 
 ### `Context/TraceId` (singleton)
 
-Source of truth for the current request's trace ID. Stores the value in `Illuminate\Support\Facades\Context` — thanks to this, the id is automatically inherited by queued jobs, broadcasted events, chains, and retries (see [Configuration → trace_id propagation to jobs](configuration.md#trace_id-propagation-to-jobs)).
+Returns the trace ID of the current request, job or command. Holds **no** local cache: the value lives only in `Illuminate\Support\Facades\Context` — thanks to this, the id is automatically inherited by queued jobs, broadcasted events, chains, and retries (see [Configuration → trace_id propagation to jobs](configuration.md#trace_id-propagation-to-jobs)), and a long-running queue worker cannot carry one job's id into the next, because Laravel replaces Context before every job.
 
 ```php
-$traceId->get();    // returns the current id (reads from Context, or generates a UUID7)
-$traceId->reset();  // resets the singleton cache (Context is left intact; clear it separately if needed)
+$traceId->get();    // the id in Context; if there is none, a new UUID7, written to Context so later calls and nested jobs share it
+$traceId->reset();  // deprecated no-op, kept for backward compatibility; Context::forget('tracing.trace_id') starts a new trace
 ```
 
 ### `Context/Tags`
@@ -94,7 +94,7 @@ Value object holding the state of a single inbound request. Filled in sequential
 
 ### `Middleware/TraceIdMiddleware`
 
-At the start of every request, calls `Context::forget('tracing.trace_id')`, `TraceId::reset()`, and `Tags::reset()` (so neither the id nor tags leak between requests under Octane), generates a UUID7, and adds `X-Trace-Id` to the response headers. Registered only when `TRACING_ENABLED=true` — the master switch gates the whole runtime, so a disabled package never touches `Context` and never leaks `trace_id` into application logs.
+At the start of every request, calls `Context::forget('tracing.trace_id')` and `Tags::reset()` (so neither the id nor tags leak between requests under Octane), generates a UUID7, and adds `X-Trace-Id` to the response headers. Registered only when `TRACING_ENABLED=true` — the master switch gates the whole runtime, so a disabled package never touches `Context` and never leaks `trace_id` into application logs.
 
 ### `Middleware/TracingMiddleware`
 
@@ -134,7 +134,7 @@ Registers singletons, wires up the config and migrations, prepends `TraceIdMiddl
 Request
   ↓
 TraceIdMiddleware::handle()
-  → Context::forget + TraceId::reset
+  → Context::forget + Tags::reset
   → generates UUID7, stores in Context
   ↓
 TracingMiddleware::handle()

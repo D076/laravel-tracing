@@ -22,7 +22,6 @@ final class TraceIdMiddleware
         // Сброс защищает от наследования trace_id/тегов между запросами
         // под Octane и от любых стейл-значений в Context.
         Context::forget('tracing.trace_id');
-        $this->traceId->reset();
         $this->tags->reset();
 
         $id = $this->traceId->get();

@@ -9,28 +9,30 @@ final class TraceId
 {
     private const CONTEXT_KEY = 'tracing.trace_id';
 
-    private ?string $current = null;
-
     public function get(): string
     {
         // Context — источник истины: Laravel сам сериализует его при dispatch
         // и восстанавливает в воркере, так что джобы/события/чейны автоматически
         // наследуют trace_id родителя. Singleton-кеш использовать нельзя — он бы
         // удерживал значение между джобами в одном воркере.
-        if (Context::has(self::CONTEXT_KEY)) {
-            return $this->current = (string) Context::get(self::CONTEXT_KEY);
+        $id = Context::get(self::CONTEXT_KEY);
+
+        if (is_string($id) && $id !== '') {
+            return $id;
         }
 
-        if ($this->current === null) {
-            $this->current = (string) Str::uuid7();
-            Context::add(self::CONTEXT_KEY, $this->current);
-        }
+        $id = (string) Str::uuid7();
+        Context::add(self::CONTEXT_KEY, $id);
 
-        return $this->current;
+        return $id;
     }
 
+    /**
+     * @deprecated TraceId keeps no local cache any more, so there is nothing to
+     *             reset; the method is kept for backward compatibility. To start
+     *             a new trace, forget the `tracing.trace_id` key in Context.
+     */
     public function reset(): void
     {
-        $this->current = null;
     }
 }
