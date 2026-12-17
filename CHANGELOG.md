@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 While the package is on `0.x`, minor versions may contain breaking changes; patch versions never do.
 
+## [Unreleased]
+
+### Fixed
+- **The *Back* button on a record's page did nothing when the page was opened directly** ([#8](https://github.com/D076/laravel-tracing/issues/8)) — in a new tab, from a pasted or bookmarked link, or from a link in the application's own admin. Both detail pages called `router.back()`, which is `history.back()`, and a tab with no history has nowhere to go back to. Opened from another page of the application in the same tab, the button did go back — out of the tracing UI, to that page. It now goes back through the history only when the previous entry is a page of the UI, which Vue Router marks in `history.state.back` for navigations it made itself, and otherwise opens the list: `/` from an inbound record, `/outgoing` from an outbound one. Going back rather than always linking to the list is deliberate — the list keeps its filters and page in the query string, and history returns to them as they were.
+
 ## [0.5.2] - 2026-08-28
 
 ### Added
@@ -206,6 +211,7 @@ Initial release.
 - Retention via `php artisan model:prune` (`tracing.retention_days`, default 30).
 - Cross-database SQL compatibility: PostgreSQL, MySQL, SQLite.
 
+[Unreleased]: https://github.com/d076/laravel-tracing/compare/v0.5.2...HEAD
 [0.5.2]: https://github.com/d076/laravel-tracing/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/d076/laravel-tracing/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/d076/laravel-tracing/compare/v0.4.0...v0.5.0
