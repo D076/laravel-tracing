@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 While the package is on `0.x`, minor versions may contain breaking changes; patch versions never do.
 
+## [Unreleased]
+
+### Fixed
+- **`url` recorded the address the proxy used internally instead of the one the client called** ([#7](https://github.com/D076/laravel-tracing/issues/7)), on every application deployed behind one. This is the `ip_address` bug fixed in 0.5.2, one column over: `TracingMiddleware` read `$request->fullUrl()` in `handle()`, and the prepended middleware runs ahead of `TrustProxies`, so `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Port` were not yet trusted. A client calling `https://api.example.com/…` through a TLS-terminating proxy was recorded as `http://…`, and one calling `http://localhost:15000/…` through a port-forwarding one as `http://localhost/…` — next to an `ip_address` on the same row that the 0.5.2 fix already resolves correctly. The capture has moved to `terminate()`, beside `ip_address`, where the trusted-proxy configuration is in place. An application that trusts no proxies records exactly what it did before, and forwarded headers from an untrusted source are still ignored. Existing rows are not rewritten.
+
 ## [0.5.2] - 2026-08-28
 
 ### Added
@@ -206,6 +211,7 @@ Initial release.
 - Retention via `php artisan model:prune` (`tracing.retention_days`, default 30).
 - Cross-database SQL compatibility: PostgreSQL, MySQL, SQLite.
 
+[Unreleased]: https://github.com/d076/laravel-tracing/compare/v0.5.2...HEAD
 [0.5.2]: https://github.com/d076/laravel-tracing/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/d076/laravel-tracing/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/d076/laravel-tracing/compare/v0.4.0...v0.5.0

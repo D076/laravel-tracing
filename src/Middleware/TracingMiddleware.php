@@ -34,7 +34,6 @@ final class TracingMiddleware
 
         $this->context->traceId = $this->traceId->get();
         $this->context->method = $request->method();
-        $this->context->url = $request->fullUrl();
         // Parameters and headers arrive already parsed, so toUtf8() does not apply:
         // a legacy client sending charset=windows-1251 puts its bytes inside
         // individual values. Unnormalized they survive the write only as U+FFFD.
@@ -67,8 +66,11 @@ final class TracingMiddleware
         $this->context->routePath = $route?->uri();
 
         // Read here rather than in handle(): the provider prepends this
-        // middleware, so at handle() time TrustProxies has not run yet and
-        // ip() still answers REMOTE_ADDR — the load balancer, not the client.
+        // middleware, so at handle() time TrustProxies has not run yet. ip()
+        // still answers REMOTE_ADDR — the load balancer, not the client — and
+        // fullUrl() ignores X-Forwarded-Proto/Host/Port, giving the internal
+        // scheme, host and port instead of the ones the client called.
+        $this->context->url = $request->fullUrl();
         $this->context->ipAddress = $request->ip();
 
         if ($user = $request->user()) {

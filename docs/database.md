@@ -9,7 +9,7 @@
 | `id` | X-Trace-Id (UUID7) — primary key |
 | `tags` | Application-defined tags, JSON array of strings (nullable) — see [Configuration → Tags](configuration.md#tags) |
 | `method` | HTTP method |
-| `url` | Full request URL |
+| `url` | Full request URL — as the client called it (scheme, host, port) when the application trusts its proxies, see [architecture](architecture.md) |
 | `route_name` | Laravel route name |
 | `route_path` | URI pattern (`/api/users/{id}`), `null` for 404s |
 | `request_headers` | Request headers (sensitive ones — `[REDACTED]`) |
