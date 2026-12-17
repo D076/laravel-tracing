@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 While the package is on `0.x`, minor versions may contain breaking changes; patch versions never do.
 
+## [Unreleased]
+
+### Added
+- **`masked_query_params` — masking for query string parameters, inbound and outbound.** Headers and body fields were masked, the query string never was. An API that takes its credential in the URL — `?token=…`, `?api_key=…`, which is how many SMS gateways and webhook endpoints authenticate — left that credential in clear text in `tracing_outgoing_requests.url`, and a password-reset link left its token in `tracing_requests.url` and `query_params` alike. The new lists sit next to the body ones: `masked_query_params` for inbound requests, `outgoing.masked_query_params` for outbound calls.
+  Matching is the one the body lists use — case-sensitive, by whole name, dot notation for PHP's bracket syntax (`filter.token` is `filter[token]`) — and a listed name masks everything under it, so `token` covers `token[]` and `token[x]` as well. A pair is named the way `parse_str` names it, one pair at a time: a percent-encoded name (`to%6Ben`) is caught, and the stored URL and `query_params` cannot disagree about what was masked. Every occurrence of a repeated parameter is masked, not only the last one `parse_str` keeps, and a valueless `?token` is stored as `token=[REDACTED]`, matching what `query_params` records for it.
+  The URL is rewritten pair by pair rather than parsed and rebuilt. Only the value of a matching pair changes, to a literal `[REDACTED]` that stays readable in the list view; the order, the encoding of every other parameter, repeated and valueless pairs and the fragment are what they were. Rebuilding through `http_build_query`, as form-encoded bodies are, would re-encode the whole query and collapse repeated keys, and the record would stop being the URL that went on the wire.
+  Inbound, masking covers `url` and `query_params`. Outbound, it covers `url` — and through it the query parameters the detail view derives — the `exception_message` of a failed call, since Guzzle quotes the URL there (`cURL error 28: … for https://…`), and the URL in the log line written when a record cannot be persisted. The message is matched on the query string rather than the whole URL, so a URL whose user info Guzzle redacted before quoting it is still caught.
+  An empty list disables masking; a URL without a query string is never touched.
+
+### Changed
+- **The defaults mask the token family in query strings too — and, unlike the body lists in 0.5.2, they reach applications that have published their config.** `masked_query_params` defaults to the inbound request body list — eleven names, `password_confirmation` and `current_password` included, because a `GET` form sends exactly those in the URL — and `outgoing.masked_query_params` to the outbound one. The key is new, so no published config has it, and the provider fills a missing key, top-level or under `outgoing`, from the package defaults (the merge settled in 0.5.0). An application that wants its query strings recorded in clear sets the list to `[]`. Nothing is retroactive: rows already stored keep their URLs.
+
 ## [0.5.2] - 2026-08-28
 
 ### Added
@@ -206,6 +218,7 @@ Initial release.
 - Retention via `php artisan model:prune` (`tracing.retention_days`, default 30).
 - Cross-database SQL compatibility: PostgreSQL, MySQL, SQLite.
 
+[Unreleased]: https://github.com/d076/laravel-tracing/compare/v0.5.2...HEAD
 [0.5.2]: https://github.com/d076/laravel-tracing/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/d076/laravel-tracing/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/d076/laravel-tracing/compare/v0.4.0...v0.5.0

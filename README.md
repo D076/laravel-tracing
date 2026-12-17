@@ -48,6 +48,7 @@ php artisan vendor:publish --tag=tracing-config
 Works out of the box with sensible defaults:
 - synchronous recording of inbound and outbound requests to the database;
 - masking of secret **body fields** — `password`, `password_confirmation`, `current_password`, `secret`, `token`, `access_token`, `refresh_token`, `api_token`, `api_key`, `client_secret`, `private_key` — on the inbound request, the response, and both halves of an outbound call. Names are matched **exactly**, not as substrings, so a field of your own (`stripe_token`, `otp`) has to be added to the list;
+- masking of the same secrets in the **query string** — in the stored URL and in `query_params`, inbound and outbound, with the rest of the URL kept byte for byte;
 - masking of secret **headers**, a separate list matched case-insensitively: `authorization`, `cookie`, `x-api-key`, `x-csrf-token`, `x-xsrf-token`, `php-auth-pw` inbound, `set-cookie` on responses;
 - `X-Trace-Id` header on every response;
 - UI at `/tracing`, accessible only in the `local` environment by default;

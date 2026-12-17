@@ -6,6 +6,7 @@ use D076\Tracing\Context\Tags;
 use D076\Tracing\Jobs\PersistOutgoingRecord;
 use D076\Tracing\Models\OutgoingRequest;
 use D076\Tracing\Support\BodyEncoding;
+use D076\Tracing\Support\QueryMasking;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -41,7 +42,7 @@ final class OutgoingTracingService
         } catch (Throwable $e) {
             Log::error('Tracing: failed to persist outgoing request', [
                 'trace_id' => $traceId,
-                'url' => (string) $request->getUri(),
+                'url' => $this->maskedUrl($request),
                 'error' => $e->getMessage(),
             ]);
         }
@@ -89,7 +90,7 @@ final class OutgoingTracingService
             'trace_id' => $traceId,
             'tags' => $this->tags->tags() ?: null,
             'method' => $request->getMethod(),
-            'url' => (string) $request->getUri(),
+            'url' => $this->maskedUrl($request),
             'request_headers' => $requestHeaders ?: null,
             'request_body' => config('tracing.outgoing.store_request_body')
                                     ? $this->maskBody(
@@ -108,9 +109,35 @@ final class OutgoingTracingService
                                     )
                                     : null,
             'exception_class' => $exception !== null ? $exception::class : null,
-            'exception_message' => $exception?->getMessage(),
+            'exception_message' => $this->maskedExceptionMessage($exception, $request),
             'duration_ms' => $durationMs,
         ];
+    }
+
+    private function maskedUrl(RequestInterface $request): string
+    {
+        return QueryMasking::url(
+            (string) $request->getUri(),
+            (array) config('tracing.outgoing.masked_query_params'),
+        );
+    }
+
+    /**
+     * A transport error quotes the URL it was calling — Guzzle ends a cURL error
+     * with "for https://…" — so the message would otherwise keep the very query
+     * string the url column has just masked.
+     */
+    private function maskedExceptionMessage(?Throwable $exception, RequestInterface $request): ?string
+    {
+        if ($exception === null) {
+            return null;
+        }
+
+        return QueryMasking::inText(
+            $exception->getMessage(),
+            $request->getUri()->getQuery(),
+            (array) config('tracing.outgoing.masked_query_params'),
+        );
     }
 
     /** @param list<string> $maskedKeys */
