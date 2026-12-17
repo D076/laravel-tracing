@@ -19,6 +19,9 @@ While the package is on `0.x`, minor versions may contain breaking changes; patc
 ### Changed
 - **The defaults mask the token family in query strings too — and, unlike the body lists in 0.5.2, they reach applications that have published their config.** `masked_query_params` defaults to the inbound request body list — eleven names, `password_confirmation` and `current_password` included, because a `GET` form sends exactly those in the URL — and `outgoing.masked_query_params` to the outbound one. The key is new, so no published config has it, and the provider fills a missing key, top-level or under `outgoing`, from the package defaults (the merge settled in 0.5.0). An application that wants its query strings recorded in clear sets the list to `[]`. Nothing is retroactive: rows already stored keep their URLs.
 
+### Fixed
+- **`url` recorded the address the proxy used internally instead of the one the client called** ([#7](https://github.com/D076/laravel-tracing/issues/7)), on every application deployed behind one. This is the `ip_address` bug fixed in 0.5.2, one column over: `TracingMiddleware` read `$request->fullUrl()` in `handle()`, and the prepended middleware runs ahead of `TrustProxies`, so `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Port` were not yet trusted. A client calling `https://api.example.com/…` through a TLS-terminating proxy was recorded as `http://…`, and one calling `http://localhost:15000/…` through a port-forwarding one as `http://localhost/…` — next to an `ip_address` on the same row that the 0.5.2 fix already resolves correctly. The capture has moved to `terminate()`, beside `ip_address`, where the trusted-proxy configuration is in place. An application that trusts no proxies records exactly what it did before, and forwarded headers from an untrusted source are still ignored. Existing rows are not rewritten.
+
 ## [0.5.2] - 2026-08-28
 
 ### Added

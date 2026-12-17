@@ -86,11 +86,11 @@ Value object holding the state of a single inbound request. Filled in sequential
 
 | Stage | Source | Filled in |
 |-------|--------|-----------|
-| `handle()` | `TracingMiddleware` | method, url, headers, body, user_agent |
+| `handle()` | `TracingMiddleware` | method, headers, body, user_agent |
 | exception | `respondUsing` hook | exception |
-| `terminate()` | `TracingMiddleware` | route_name, route_path, user, ip, duration_ms |
+| `terminate()` | `TracingMiddleware` | url, route_name, route_path, user, ip, duration_ms |
 
-`ip_address` is read at `terminate()` rather than at `handle()`. The provider *prepends* the tracing middleware, so it opens the global stack — ahead of `TrustProxies`, which means `$request->ip()` at `handle()` time still answers `REMOTE_ADDR` and would record the load balancer on every request behind one. By `terminate()` the trusted-proxy configuration is in place and the same `Request` object resolves the real client.
+`url` and `ip_address` are read at `terminate()` rather than at `handle()`. The provider *prepends* the tracing middleware, so it opens the global stack — ahead of `TrustProxies`, which means that at `handle()` time `$request->ip()` still answers `REMOTE_ADDR` and would record the load balancer on every request behind one, and `$request->fullUrl()` ignores `X-Forwarded-Proto`, `X-Forwarded-Host` and `X-Forwarded-Port`, recording the scheme, host and port the proxy used internally (`http://localhost/…` for a client that called `https://api.example.com/…` or `http://localhost:15000/…`). By `terminate()` the trusted-proxy configuration is in place and the same `Request` object resolves what the client actually called.
 
 ### `Middleware/TraceIdMiddleware`
 
