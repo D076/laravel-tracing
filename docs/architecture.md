@@ -122,7 +122,7 @@ Ties the record to the inbound request via `TraceId::get()` → the `trace_id` c
 
 ### `Services/TracingService` / `OutgoingTracingService`
 
-Build the payload, normalize bodies to UTF-8 (`Support/BodyEncoding`), apply header and body masking (request and response), truncate to the byte budget on a character boundary (`mb_strcut`), substitute any residual non-UTF-8 bytes in JSON columns (`cleanForStorage`), and either persist synchronously (`database`) or dispatch a job (`queue`). UTF-8 normalization guarantees a strict backend (PostgreSQL) never rejects the write over an invalid byte sequence. Parameters, headers and `user_agent` are normalized earlier, in `TracingMiddleware`, where the request is still available to read the declared charset from.
+Build the payload, normalize bodies to UTF-8 (`Support/BodyEncoding`), apply header, query string and body masking (request and response; the URL is rewritten pair by pair in `Support/QueryMasking`), truncate to the byte budget on a character boundary (`mb_strcut`), substitute any residual non-UTF-8 bytes in JSON columns (`cleanForStorage`), and either persist synchronously (`database`) or dispatch a job (`queue`). UTF-8 normalization guarantees a strict backend (PostgreSQL) never rejects the write over an invalid byte sequence. Parameters, headers and `user_agent` are normalized earlier, in `TracingMiddleware`, where the request is still available to read the declared charset from.
 
 ### `Providers/TracingServiceProvider`
 
@@ -172,11 +172,12 @@ RequestSending event
   ↓
   ← ResponseReceived event (any status, incl. 4xx/5xx):
        reads request/response bodies (rewinds afterwards)
-       body masking (JSON / form), truncation
+       query string masking (url), body masking (JSON / form), truncation
        OutgoingTracingService::persist()
        → INSERT into tracing_outgoing_requests
   ← ConnectionFailed event (no response: timeout / DNS / refused):
-       records exception_class, exception_message, null status
+       records exception_class, exception_message (query string masked),
+       null status
        OutgoingTracingService::persist()
 ```
 

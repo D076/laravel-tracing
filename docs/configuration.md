@@ -159,7 +159,7 @@ Patterns are matched via `fnmatch()` against the full URL.
 
 ## Header and body masking
 
-Sensitive values are replaced with `[REDACTED]` before being written to the database.
+Sensitive values are replaced with `[REDACTED]` before being written to the database. Headers, the query string and bodies each have their own lists.
 
 **Headers** — configured separately for inbound and outbound; case-insensitive:
 
@@ -170,6 +170,35 @@ Sensitive values are replaced with `[REDACTED]` before being written to the data
     'masked_request_headers' => ['authorization', 'x-api-key'],
 ],
 ```
+
+**Query string** — the parameters of the URL, for APIs that take a credential there (`?token=…`, `?api_key=…`). Inbound, both `url` and `query_params` are masked; outbound, the stored `url`, the `exception_message` of a failed call (which quotes the URL) and the URL in the log line written when a record cannot be persisted:
+
+```php
+// Inbound requests (url, query_params)
+'masked_query_params' => [
+    'password', 'password_confirmation', 'current_password', 'secret', 'token',
+    'access_token', 'refresh_token', 'api_token', 'api_key', 'client_secret', 'private_key',
+],
+
+'outgoing' => [
+    // outbound url; empty list disables masking
+    'masked_query_params' => [
+        'password', 'secret', 'token', 'access_token', 'refresh_token',
+        'api_token', 'api_key', 'client_secret', 'private_key',
+    ],
+],
+```
+
+Names are matched like body fields — case-sensitively, by the **whole** name, with dot notation for PHP's bracket syntax (`filter.token` is `filter[token]=…`). A listed name masks everything under it: `token` covers `token[]=…` and `token[x]=…` as well. A parameter is named the way `parse_str` names it, so a percent-encoded name (`to%6Ben=…`) is caught too, and the URL and `query_params` always agree on what was masked. Every occurrence of a repeated parameter is masked, and a valueless one (`?token`) is stored as `token=[REDACTED]`.
+
+The URL is **not** rebuilt. Only the value of a matching pair is replaced, with a literal `[REDACTED]`; the order of parameters, the encoding of the others, repeated pairs and the fragment are kept as they were, so the record still shows the URL that went on the wire — minus the secret:
+
+```
+https://sms.example.com/send?phone=79001234567&token=s3cr3t&text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82
+https://sms.example.com/send?phone=79001234567&token=[REDACTED]&text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82
+```
+
+The inbound `url` is what Laravel's `fullUrl()` returns, which already normalizes the query string — sorted, re-encoded — before masking sees it; an outbound URL is stored as the client sent it.
 
 **Request body** — supports dot notation for nested keys; comparison is case-sensitive and matches the **whole key**, never a substring:
 
@@ -223,6 +252,8 @@ The two request lists differ by design: `password_confirmation` and `current_pas
 > **Note:** `password` masks only the top level. For a nested field, give the full path: `user.password` (`$body['user']['password']`), `data.api_key`. For routes with sensitive bodies (e.g. `POST /login`), you can also add the route to `ignore_paths`.
 
 > **Publishing the config freezes these lists.** A published `config/tracing.php` supplies each masking list *whole* — lists are never merged element-by-element with the package's (see the 0.5.0 entry in the changelog). A default gaining a new key in a later release therefore does not reach an application that has published its config; copy the additions across by hand.
+>
+> A list your published config does not mention at all is a different case: a missing key — top-level or under `outgoing` — is filled in from the package defaults. That is how `masked_query_params` reaches an application whose config predates it; set it to `[]` to record query strings in clear.
 
 > **Form-encoded outbound bodies.** For `application/x-www-form-urlencoded` outbound bodies, masking is dispatched by `Content-Type` and the body is round-tripped through `parse_str` / `http_build_query`. Nested fields follow PHP's bracket syntax (`user[password]=...`) and are addressed via dot notation (`user.password`) in the masked-keys list. Bodies sent without an explicit `Content-Type` are treated as JSON for backward compatibility; bodies with unknown content types are not parsed and pass through unchanged (only truncated).
 
@@ -376,7 +407,7 @@ Some values are genuinely absent from storage; this is not a search bug:
 
   On MySQL the payload columns are `text`, capped at **65535 bytes**, so a `max_body_size` near or above that will fail the write — and since a failed write is logged and swallowed, the whole trace record is lost, not just the body. Keep the limit comfortably under it, or widen the columns to `longtext` yourself; the package does not ship that migration, because altering these tables rebuilds them and blocks writes for as long as it takes.
 - **Skipped response bodies.** With `store_response_body_only_json=true` (the default) a non-JSON response body is never stored.
-- **Masked values.** Fields listed in `masked_body_params` / `masked_request_headers` / `masked_response_body_params` are stored as `[REDACTED]`. Adding, say, `phone` to a masked list makes that value permanently unsearchable — by design.
+- **Masked values.** Fields listed in `masked_body_params` / `masked_query_params` / `masked_request_headers` / `masked_response_body_params` are stored as `[REDACTED]`. Adding, say, `phone` to a masked list makes that value permanently unsearchable — by design.
 
 ### Privacy
 

@@ -9,11 +9,11 @@
 | `id` | X-Trace-Id (UUID7) — primary key |
 | `tags` | Application-defined tags, JSON array of strings (nullable) — see [Configuration → Tags](configuration.md#tags) |
 | `method` | HTTP method |
-| `url` | Full request URL |
+| `url` | Full request URL (values of `masked_query_params` — `[REDACTED]`) |
 | `route_name` | Laravel route name |
 | `route_path` | URI pattern (`/api/users/{id}`), `null` for 404s |
 | `request_headers` | Request headers (sensitive ones — `[REDACTED]`) |
-| `query_params` | Query string parameters |
+| `query_params` | Query string parameters (sensitive ones — `[REDACTED]`) |
 | `body_params` | Request body (POST/PUT/PATCH) — the body alone; query parameters live in `query_params`, never here |
 | `response_status` | HTTP response status |
 | `response_headers` | Response headers |
@@ -33,14 +33,14 @@
 | `trace_id` | Soft reference to `tracing_requests.id` (nullable — CLI/jobs) |
 | `tags` | Application-defined tags, JSON array of strings (nullable) — see [Configuration → Tags](configuration.md#tags) |
 | `method` | HTTP method |
-| `url` | Full URL, query string included |
+| `url` | Full URL, query string included (values of `outgoing.masked_query_params` — `[REDACTED]`) |
 | `request_headers` | Headers (sensitive ones — `[REDACTED]`) |
 | `request_body` | Request body (optional), stored exactly as it went on the wire |
 | `response_status` | HTTP status, `null` on connection errors |
 | `response_headers` | Response headers |
 | `response_body` | Response body (optional) |
 | `exception_class` | Exception FQCN (ConnectException, TransferException, etc.) |
-| `exception_message` | Message |
+| `exception_message` | Message (a URL quoted in it has its query string masked like `url`) |
 | `duration_ms` | Request duration in milliseconds |
 
 Unlike the inbound table, this one has no `query_params` / `body_params` columns.

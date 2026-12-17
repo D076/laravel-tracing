@@ -87,6 +87,20 @@ return [
             'authorization',
             'x-api-key',
         ],
+        // Query parameters of the outbound URL, replaced with '[REDACTED]' in
+        // the stored url and in the exception message that quotes it. Same
+        // matching as the inbound masked_query_params below.
+        'masked_query_params' => [
+            'password',
+            'secret',
+            'token',
+            'access_token',
+            'refresh_token',
+            'api_token',
+            'api_key',
+            'client_secret',
+            'private_key',
+        ],
         'masked_body_params' => [
             'password',
             'secret',
@@ -162,6 +176,28 @@ return [
      | 'token' does not mask 'access_token' — list every name you want masked.
      */
     'masked_body_params' => [
+        'password',
+        'password_confirmation',
+        'current_password',
+        'secret',
+        'token',
+        'access_token',
+        'refresh_token',
+        'api_token',
+        'api_key',
+        'client_secret',
+        'private_key',
+    ],
+
+    /*
+     | Query string parameters replaced with '[REDACTED]' before storage — in
+     | query_params and in the url, which keeps every other byte as it arrived.
+     | Matched like masked_body_params: case-sensitive, by WHOLE name, dot
+     | notation for bracket syntax ('filter.token' is filter[token]). A listed
+     | name masks everything under it, so 'token' covers token[] and token[x].
+     | An empty list disables masking.
+     */
+    'masked_query_params' => [
         'password',
         'password_confirmation',
         'current_password',

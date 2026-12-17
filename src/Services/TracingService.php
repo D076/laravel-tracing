@@ -7,6 +7,7 @@ use D076\Tracing\Context\TracingContext;
 use D076\Tracing\Jobs\PersistTracingRecord;
 use D076\Tracing\Models\TracingRequest;
 use D076\Tracing\Support\BodyEncoding;
+use D076\Tracing\Support\QueryMasking;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
@@ -75,15 +76,17 @@ final class TracingService
             }
         }
 
+        $maskedQueryParams = (array) config('tracing.masked_query_params');
+
         return [
             'id' => $ctx->traceId,
             'tags' => $this->tags->tags() ?: null,
             'method' => $ctx->method,
-            'url' => $ctx->url,
+            'url' => $ctx->url !== null ? QueryMasking::url($ctx->url, $maskedQueryParams) : null,
             'route_name' => $ctx->routeName,
             'route_path' => $ctx->routePath,
             'request_headers' => $ctx->requestHeaders,
-            'query_params' => $ctx->queryParams,
+            'query_params' => $this->maskBodyParams($ctx->queryParams, $maskedQueryParams),
             'body_params' => $this->truncateJson(
                 $this->maskBodyParams($ctx->bodyParams, config('tracing.masked_body_params'))
             ),

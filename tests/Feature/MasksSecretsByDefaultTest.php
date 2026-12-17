@@ -107,3 +107,28 @@ describe('outgoing response body', function () use ($responseSecrets) {
             ->and($body)->toContain('john');
     })->with($responseSecrets);
 });
+
+describe('inbound query string', function () use ($secrets) {
+    it('redacts a secret passed in the url', function (string $key, string $value) {
+        Route::get('/reset', fn () => response('ok'));
+
+        $this->get("/reset?{$key}={$value}&email=a%40b.c")->assertOk();
+
+        $record = TracingRequest::firstOrFail();
+
+        expect($record->query_params)->toEqual(['email' => 'a@b.c', $key => '[REDACTED]'])
+            ->and($record->url)->not->toContain($value)
+            ->and($record->url)->toContain("{$key}=[REDACTED]");
+    })->with($secrets);
+});
+
+describe('outgoing query string', function () use ($responseSecrets) {
+    it('redacts a secret sent in the url of a third-party api', function (string $key, string $value) {
+        Http::fake(['*' => Http::response('ok', 200)]);
+
+        Http::get("https://api.example.com/send?phone=7900&{$key}={$value}");
+
+        expect(OutgoingRequest::firstOrFail()->url)
+            ->toBe("https://api.example.com/send?phone=7900&{$key}=[REDACTED]");
+    })->with($responseSecrets);
+});
