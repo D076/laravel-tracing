@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 While the package is on `0.x`, minor versions may contain breaking changes; patch versions never do.
 
-## [Unreleased]
+## [0.5.3] - 2026-12-17
 
 ### Added
 - **`masked_query_params` — masking for query string parameters, inbound and outbound.** Headers and body fields were masked, the query string never was. An API that takes its credential in the URL — `?token=…`, `?api_key=…`, which is how many SMS gateways and webhook endpoints authenticate — left that credential in clear text in `tracing_outgoing_requests.url`, and a password-reset link left its token in `tracing_requests.url` and `query_params` alike. The new lists sit next to the body ones: `masked_query_params` for inbound requests, `outgoing.masked_query_params` for outbound calls.
@@ -226,7 +226,7 @@ Initial release.
 - Retention via `php artisan model:prune` (`tracing.retention_days`, default 30).
 - Cross-database SQL compatibility: PostgreSQL, MySQL, SQLite.
 
-[Unreleased]: https://github.com/d076/laravel-tracing/compare/v0.5.2...HEAD
+[0.5.3]: https://github.com/d076/laravel-tracing/compare/v0.5.2...v0.5.3
 [0.5.2]: https://github.com/d076/laravel-tracing/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/d076/laravel-tracing/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/d076/laravel-tracing/compare/v0.4.0...v0.5.0
